@@ -1,0 +1,10 @@
+node_modules/
+dist/
+reference/
+.DS_Store
+Studio Tour.html
+Preview.jpg
+All rooms.jpg
+Comparisons.jpg
+artwork/
+stills/

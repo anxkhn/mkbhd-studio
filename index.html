@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171719">
+  <title>MKBHD Studio Tour</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 174.3292 190.5'%3E%3Cpath fill='%2325282d' d='M174.3292 0 .0004 95.25v95.25l174.3288-95.25Z'/%3E%3Cpath fill='%23e5202b' d='M0 0v95.2504l174.3292 95.2492V95.2504l-9.1964 5.0244v75.1525L9.1955 90.2259V15.0731L77.9683 52.65l9.1964-5.0254Z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="scene">
+    <canvas id="view" aria-label="3D studio. Drag to look around. Use WASD to walk. Click objects to inspect them." tabindex="0"></canvas>
+    <div id="spots"></div>
+  </div>
+  <div class="shade"></div>
+  <div id="hint" hidden></div>
+  <header>
+    <div class="brand"><svg viewBox="0 0 174.3292 190.5" aria-hidden="true"><path fill="white" d="M174.3292 0 .0004 95.25v95.25l174.3288-95.25Z"/><path fill="#e5202b" d="M0 0v95.2504l174.3292 95.2492V95.2504l-9.1964 5.0244v75.1525L9.1955 90.2259V15.0731L77.9683 52.65l9.1964-5.0254Z"/></svg><strong>MKBHD</strong><span>Studio Tour</span></div>
+    <nav aria-label="Tour tools">
+      <button id="help" data-icon="help" title="Controls and credits" aria-label="Controls and credits"></button>
+      <button id="lighting" data-icon="sun" title="Dim studio lights" aria-label="Dim studio lights"></button>
+      <button id="full" data-icon="full" title="Full screen" aria-label="Full screen"></button>
+      <button id="share" class="pill white" data-icon="share" aria-label="Share"><span>Share</span></button>
+    </nav>
+  </header>
+  <footer>
+    <section id="place">
+      <div class="progress"><span id="number">01</span><span class="track"><i></i></span><span>14</span></div>
+      <div class="name"><h1>Reception</h1><button id="info" data-icon="info" aria-label="About this room" title="About this room"></button></div>
+      <nav aria-label="Room navigation">
+        <button id="prev" data-icon="left" aria-label="Previous room" title="Previous room"></button>
+        <button id="next" data-icon="right" aria-label="Next room" title="Next room"></button>
+        <button id="rooms" data-icon="grid" class="pill">Rooms</button>
+      </nav>
+    </section>
+    <nav id="explore" aria-label="Explore the studio">
+      <button id="tours" class="pill white" data-icon="play">Guided tours</button>
+      <button id="compare" class="pill" data-icon="compare">Compare</button>
+      <button id="stories" class="pill" data-icon="stories">Stories</button>
+    </nav>
+    <button id="minimap" aria-label="Open floor plan" title="Floor plan"><canvas width="528" height="244"></canvas><span data-icon="expand"></span></button>
+  </footer>
+  <div id="tips">Drag to look &nbsp; · &nbsp; WASD to walk &nbsp; · &nbsp; Click to inspect</div>
+  <section id="guide" aria-label="Guided walk" hidden></section>
+  <div id="stick"><i></i></div>
+  <section id="finder" hidden>
+    <div class="shotbar"><strong></strong><button data-icon="close" id="back" aria-label="Leave camera"></button></div>
+    <div id="guides"></div>
+    <div id="exposure"><button id="lens" class="pill">1.0x</button><button id="shutter" title="Save photo" aria-label="Save photo"></button><button id="take" class="pill">Move</button></div>
+  </section>
+  <div id="toast" role="status"></div>
+  <div id="curtain"></div>
+  <dialog><div class="panel"><div class="heading"><h2></h2><button data-icon="close" id="close" aria-label="Close"></button></div><div id="content"></div></div></dialog>
+  <div id="loading" aria-hidden="true">Opening the studio...</div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
