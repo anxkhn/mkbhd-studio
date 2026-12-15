@@ -8,7 +8,7 @@ const images=import.meta.glob('./artwork/*.jpg',{eager:true,query:'?inline',impo
 const celebration=images['./artwork/balloons.jpg'],entry=images['./artwork/entrance.jpg']
 
 const files=import.meta.glob('./collection/*.js',{eager:true,import:'default'})
-const frames=import.meta.glob('./stills/*.webp',{eager:true,query:'?inline',import:'default'})
+const frames=import.meta.env.VITE_LABS==='1'?null:import.meta.glob('./stills/*.webp',{eager:true,query:'?inline',import:'default'})
 const $=s=>document.querySelector(s)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`
@@ -143,7 +143,8 @@ export function exhibits({world,camera,canvas,display,panel,draw,focus,location,
     const [sec,match,diff]=real[r.id],time=special?1732:door?1724.5:item?.time??sec
     const pose=item?viewpoint(item):r
     if(special)balloons.visible=true
-    const image=capture(pose,item),frame=special?celebration:door?entry:frames[`./stills/${time}.webp`]
+    const file=`./stills/${time}.webp`
+    const image=capture(pose,item),frame=special?celebration:door?entry:frames?frames[file]:file
     const egg=clues.find(c=>c.item===item)
     if(egg&&discovered){
       seen.add(`${item.id}:${item.name}`)

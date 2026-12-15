@@ -71,7 +71,7 @@ function updateTitle(){
   $('.name > :first-child').textContent=title;$('#info').hidden=!room
   const number=order.indexOf(index)+1
   $('#number').textContent=room?num(number):'00';$('.track i').style.width=`${room?number*100/rooms.length:0}%`
-  if(!external?.dataset.template)document.title=`${title} | MKBHD Studio Tour`
+  if(!external?.dataset.offline)document.title=`${title} | MKBHD Studio Tour`
 }
 function setPose(p){
   pin=null
@@ -178,10 +178,7 @@ function share(){
     if(external){
       try{
         const read=async url=>{const r=await fetch(url);if(!r.ok)throw new Error();return r.text()}
-        if(external.dataset.template){
-          const [template,code]=await Promise.all([read(external.dataset.template),read(external.src)])
-          src=template.replace('/* TOUR_BUNDLE */',()=>code.replaceAll('</script','<\\/script'))
-        }else src=await read('./Studio%20Tour.html')
+        src=await read(external.dataset.offline||'./Studio%20Tour.html')
         if(!src.includes('<script type="module">'))throw new Error()
       }catch{dlg.close();toast('Could not load the tour file. Please retry.');return}
     }
