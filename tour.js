@@ -42,7 +42,7 @@ function trail(world){
     mesh.instanceMatrix.needsUpdate=true;mesh.visible=mesh.count>0
   }
 }
-export function guide({world,pose,panel,close,reset,refresh,compare,teleport,catalog}){
+export function guide({world,pose,panel,close,reset,refresh,compare,teleport,catalog,replay}){
   const drawPath=trail(world),bar=$('#guide')
   let stops,at,path,total,meters,mode,phase,paused,elapsed,lastPlan
   const target=()=>rooms[stops[at]]
@@ -91,7 +91,8 @@ export function guide({world,pose,panel,close,reset,refresh,compare,teleport,cat
     document.body.classList.add('touring');bar.hidden=false;go(0)
   }
   function choose(){
-    panel('Guided tours',`<div class="modes"><button aria-pressed="true">Walk for me</button><button aria-pressed="false">Follow arrows</button></div><div class="tour-list">${walks.map(([title,desc,ids])=>`<button><span>${icon('route')}</span><span><strong>${title}</strong><small>${desc}</small></span><em>${ids.length} stops</em></button>`).join('')}</div>`)
+    panel('Guided tours',`<button class="replay" id="replay">${icon('play')}Replay studio intro <small>48 sec</small></button><div class="modes"><button aria-pressed="true">Walk for me</button><button aria-pressed="false">Follow arrows</button></div><div class="tour-list">${walks.map(([title,desc,ids])=>`<button><span>${icon('route')}</span><span><strong>${title}</strong><small>${desc}</small></span><em>${ids.length} stops</em></button>`).join('')}</div>`)
+    $('#replay').onclick=replay
     let chosen='auto'
     const buttons=document.querySelectorAll('.modes button')
     buttons.forEach((b,i)=>b.onclick=()=>{chosen=i?'manual':'auto';buttons.forEach(o=>o.setAttribute('aria-pressed',o===b))})

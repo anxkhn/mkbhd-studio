@@ -4,22 +4,26 @@ Walk through MKBHD's old studio in 3D. Follow four routes across 14 spaces, take
 
 **[Enter the studio](https://labs.anaskhan.me/mkbhd-studio/)** · [Watch the 22-second demo](https://cdn.anaskhan.me/mkbhd-studio/demo.mp4)
 
-[![The editing desk in the interactive tour](https://labs.anaskhan.me/mkbhd-studio/preview.png)](https://labs.anaskhan.me/mkbhd-studio/)
+[![The editing desk in the interactive tour](https://cdn.anaskhan.me/mkbhd-studio/images/preview-v3.webp)](https://labs.anaskhan.me/mkbhd-studio/)
 
 ## Explore
+
+The first visit opens with a 48-second introduction to all 14 spaces. Pause it, skip it, or select **Explore here** to step into the current room. Replay it from **Guided tours**. Shared views open directly at the saved position.
 
 Drag to turn. Walk with WASD or the touch joystick. Scroll or pinch to zoom, hold Shift to move faster and C to crouch. Select a camera to look through its lens, then press P to save a photo. Try **Move** in the robot camera.
 
 | Key | Action |
 | --- | --- |
 | T | Choose a guided walk or follow arrows on the floor |
+| F | Enter or leave full screen |
+| H | Reveal or hide the controls in full screen. A tap also brings them back. |
 | M | Jump to a room on the floor plan |
 | V | Compare the room with its source |
 | I | Search the collection, find seats or follow seven clues |
 | R | Return to the room's starting view |
 | Esc | Leave the current walk or camera |
 
-**Share** copies the camera position, lighting and switch settings into a URL fragment. **Download tour** packages a view as one offline HTML file.
+**Share** copies the camera position, lighting and switch settings into a URL fragment. On supported devices you can also open the system share sheet. **Download offline tour** packages a view as one HTML file.
 
 ## Run locally
 
@@ -32,7 +36,7 @@ npm run build
 npm run dev
 ```
 
-Open `Studio Tour.html` directly or serve `dist/index.html` on a static host. The public source runs with drawn textures and timestamped links to the original videos. The [Labs edition](https://labs.anaskhan.me/mkbhd-studio/) includes inline reference pictures. Video frames and footage are not bundled in this repository.
+Open `Studio Tour.html` directly or serve `dist/index.html` on a static host. The public source runs with drawn textures and timestamped links to the original videos. The [Labs edition](https://labs.anaskhan.me/mkbhd-studio/) loads images from Cloudflare R2 on demand. Video frames and footage are not bundled in this repository.
 
 To use your own stills, add `stills/<seconds>.webp` using the timestamps in `references.js` and `collection/`. Optional `artwork/` images are `monitorL.jpg`, `monitorR.jpg`, `outside.jpg`, `mac.jpg`, `entrance.jpg` and `balloons.jpg`. Rebuild to embed them.
 

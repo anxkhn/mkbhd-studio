@@ -4,7 +4,9 @@ import {guide} from './tour.js'
 import {balloons} from './bullpen.js'
 import {exhibits,seats} from './exhibits.js'
 import {photos} from './art.js'
-const images=import.meta.glob('./artwork/*.jpg',{eager:true,query:'?inline',import:'default'})
+import {artwork} from './media.js'
+import {createIntro,firstVisit} from './intro.js'
+import {fullscreen} from './fullscreen.js'
 import {build,updates} from './studio.js'
 import {world,actions} from './model.js'
 import {createRenderer,light} from './render.js'
@@ -18,9 +20,17 @@ const video='https://www.youtube.com/watch?v=cc5C8hRblBY'
 const camera=new PerspectiveCamera(59,1,.034,84)
 let display
 await Promise.all(Object.entries({orbitL:'monitorL',orbitR:'monitorR',mac:'mac',sky:'outside'}).map(async ([key,name])=>{
-  const url=images[`./artwork/${name}.jpg`]
+  const url=artwork(name)
   if(!url)return
-  const img=new Image();img.src=url;await img.decode();photos[key]=img
+  const img=new Image()
+  if(url.startsWith('https:'))img.crossOrigin='anonymous'
+  img.src=url
+  let timer
+  try{
+    await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(reject,2500)})])
+    photos[key]=img
+  }catch{ /* Use the drawn material if the photo is unavailable. */ }
+  finally{clearTimeout(timer)}
 }))
 try{build();display=createRenderer(canvas,world,camera)}catch(e){
   $('#loading').textContent='Could not open the 3D view. Try a browser with WebGL 2 and hardware acceleration enabled.'
@@ -36,7 +46,14 @@ let shot=null,lens=1,pending,pin,hoverFrame,hoverSample,eyeHeight=1.57,viewHeigh
 const scene=$('#scene')
 const close=()=>dlg.close()
 const library=exhibits({world,camera,canvas,display,panel,draw,location:()=>room,focus,close,prepare})
-const walk=guide({world,pose,panel,close,reset:resetInput,compare:library.compare,catalog:library.catalog,teleport:setPose,refresh:()=>{dirty=true}})
+const refresh=()=>{dirty=true}
+const hud=fullscreen({clearHover,refresh,notice:toast})
+const intro=createIntro({
+  setPose,hud,
+  reset(){close();walk.exit();cancelJump();resetInput();hud.reveal();hideTips()},
+  finish(p){setPose(p);canvas.focus({preventScroll:true});hud.settle()}
+})
+const walk=guide({world,pose,panel,close,reset:resetInput,compare:library.compare,catalog:library.catalog,teleport:setPose,refresh,replay:intro.start})
 const switches=actions.filter(a=>!a.shot&&a.label!=='Run camera move'&&a.label!=='Check production schedule')
 const states=switches.map(()=>0)
 function change(a){
@@ -68,7 +85,9 @@ function updateTitle(){
   if(room)index=room.id
   const gate=room?.id===1&&pose.z>13.77
   const title=gate?'Main entrance':room?.name??'Studio floor'
-  $('.name > :first-child').textContent=title;$('#info').hidden=!room
+  const label=$('.name > :first-child')
+  if(label.textContent===title&&$('#number').textContent===num(order.indexOf(index)+1))return
+  label.textContent=title;$('#info').hidden=!room
   const number=order.indexOf(index)+1
   $('#number').textContent=room?num(number):'00';$('.track i').style.width=`${room?number*100/rooms.length:0}%`
   if(!external?.dataset.offline)document.title=`${title} | MKBHD Studio Tour`
@@ -100,7 +119,7 @@ function setLights(value){
   $('#lighting').innerHTML=icon(dim?'moon':'sun');$('#lighting').ariaLabel=$('#lighting').title=dim?'Brighten studio lights':'Dim studio lights'
 }
 function restore(){
-  cancelJump();walk.exit();resetInput();close();if(shot)viewfinder(null)
+  intro.stop();cancelJump();walk.exit();resetInput();close();if(shot)viewfinder(null)
   const parts=(location.hash.slice(1)||document.body.dataset.view||'').split(',')
   const [x,z,yaw,pitch,zf,power]=parts.map(Number)
   setLights(power)
@@ -111,7 +130,7 @@ function restore(){
   else setPose(entrance)
 }
 restore();window.addEventListener('hashchange',restore)
-function viewCode(){return [pose.x,pose.z,pose.yaw%(2*Math.PI),pose.pitch,zoom,light.value,states.join(''),viewHeight,Number(balloons.visible)].join(',')}
+function viewCode(){return [pose.x,pose.z,pose.yaw%(2*Math.PI),pose.pitch,zoom,light.value,states.join(''),eyeHeight,Number(balloons.visible)].join(',')}
 function map(canvas,large=false){
   const g=canvas.getContext('2d'),s=canvas.width/width
   g.resetTransform();g.clearRect(0,0,canvas.width,canvas.height);g.scale(s,s);g.translate(0,(canvas.height/s-depth)/2)
@@ -145,7 +164,7 @@ function picker(){
   $('#gate').onclick=()=>{close();walk.exit();pin=null;setPose(entrance)}
 }
 function help(){
-  const rows=[['Look around','Drag or arrow keys'],['Walk','W A S D or joystick'],['Move faster','Hold Shift'],['Crouch','Hold C'],['Zoom','Scroll, pinch or + / -'],['Inspect','Hover or tap an object'],['Guided tours','T'],['Compare with footage','V'],['Stories and secrets','I'],['Interact','Tap a white dot'],['Photo','P'],['Floor plan','M'],['Return to room view','R']]
+  const rows=[['Look around','Drag or arrow keys'],['Walk','W A S D or joystick'],['Full screen','F'],['Show or hide controls','Tap the view or press H'],['Move faster','Hold Shift'],['Crouch','Hold C'],['Zoom','Scroll, pinch or + / -'],['Inspect','Hover or tap an object'],['Guided tours and intro','T'],['Compare with footage','V'],['Stories and secrets','I'],['Interact','Tap a white dot'],['Photo','P'],['Floor plan','M'],['Return to room view','R']]
   panel('Tour controls',rows.map(([a,b])=>`<div class="row"><span>${a}</span><span>${b}</span></div>`).join('')+`<p>Tap a camera icon to frame a shot. Tap the shutter to save it or press Esc to step back.</p><p>Unofficial fan art of the studio in November 2026. Dimensions, room connections and some decor are estimated from the videos.</p><p><a href="${video}" target="_blank" rel="noopener">I'm Starting Over</a> &nbsp; / &nbsp; <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=HZvj8T5_oUE">The Studio documentary</a></p><p><a href="https://commons.wikimedia.org/wiki/File:MKBHD.svg" target="_blank" rel="noopener">MKBHD logo</a> by Marques Brownlee, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. The recolored header logo uses the same license.</p>`)
 }
 function save(blob,filename){
@@ -167,10 +186,16 @@ $('#take').onclick=()=>{if(shot.travel)shot.travel.travel();else $('#guides').hi
 $('#lens').onclick=()=>{lens=lens>=2?1:lens+.5;$('#lens').textContent=lens.toFixed(1)+'x';dirty=true}
 function share(){
   const hosted=location.protocol.startsWith('http')&&!['localhost','127.0.0.1','[::1]'].includes(location.hostname)
-  panel('Share this view',`<p>Send the interactive tour as an HTML file. It opens at this spot in a desktop browser and works offline.</p><div class="options">${hosted?'<button class="pill white" id="link">Copy link to this view</button>':''}<button class="pill white" id="download">${icon('save')}Download tour</button><button class="pill" id="photo">${icon('photo')}Save photo</button></div>`)
+  const code=viewCode(),url=location.origin+location.pathname+'#'+code
+  const title=`${room?.name??'Studio floor'} | MKBHD Studio Tour`
+  const native=hosted&&typeof navigator.share==='function'
+  panel('Share this view',`<p>${hosted?'The link opens at this spot with your lighting and camera angle.':'The downloaded tour opens here and works offline.'}</p><div class="options">${native?'<button class="pill white" id="native-share">Share via device</button>':''}${hosted?'<button class="pill" id="link">Copy link to this view</button>':''}<button class="pill" id="download">${icon('save')}Download offline tour</button><button class="pill" id="photo">${icon('photo')}Save photo</button></div>`)
   $('#photo').onclick=photo
+  if(native)$('#native-share').onclick=async()=>{
+    try{await navigator.share({title,text:`Explore ${room?.name??'the studio floor'} in the 3D MKBHD studio tour.`,url});close()}
+    catch(error){if(error.name!=='AbortError')$('#link').click()}
+  }
   if(hosted)$('#link').onclick=async()=>{
-    const url=location.href.split('#')[0]+'#'+viewCode()
     try{await navigator.clipboard.writeText(url);dlg.close();toast('Link copied')}catch{prompt('Copy this view',url)}
   }
   $('#download').onclick=async()=>{
@@ -182,7 +207,7 @@ function share(){
         if(!src.includes('<script type="module">'))throw new Error()
       }catch{dlg.close();toast('Could not load the tour file. Please retry.');return}
     }
-    const html=src.replace(/<body(?: data-view="[^"]*")?>/,`<body data-view="${viewCode()}">`)
+    const html=src.replace(/<body(?: data-view="[^"]*")?>/,`<body data-view="${code}">`)
     save(new Blob([html],{type:'text/html'}),'MKBHD Studio Tour.html');dlg.close()
   }
 }
@@ -202,13 +227,6 @@ $('#info').onclick=()=>{
   })
 }
 $('#lighting').onclick=()=>setLights(1-light.value)
-$('#full').hidden=!document.fullscreenEnabled
-$('#full').onclick=async()=>{
-  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('Full screen unavailable')}
-}
-document.onfullscreenchange=()=>{
-  $('#full').innerHTML=icon(document.fullscreenElement?'exit':'full');$('#full').ariaLabel=$('#full').title=document.fullscreenElement?'Exit full screen':'Full screen'
-}
 function activate(a){
   library.hide();pin=null
   if(a.shot)viewfinder(a.shot);else toast(change(a));dirty=true
@@ -275,6 +293,12 @@ function adjustZoom(d){clearHover();walk.interrupt();zoom=clamp(zoom+d,.85,2.3);
 window.onkeydown=e=>{
   if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
   const key=e.key.toLowerCase()
+  if(key==='f'&&!e.repeat&&!shot){hud.toggle();return}
+  if(intro.active){
+    if(['a','w','s','d','t','v','i','m','r','?'].includes(key))intro.stop(true)
+    else{intro.keydown(e);return}
+  }
+  if(hud.active&&key==='h'&&!e.repeat){if(hud.hidden)hud.reveal();else{document.activeElement.blur();hud.hide()}return}
   if(shot){if(key==='escape')viewfinder(null);else if(key==='p'&&!e.repeat)photo();return}
   if(!e.repeat){
     if(key==='escape'){walk.exit();pin=null;clearHover();dirty=true;return}
@@ -296,7 +320,7 @@ window.onkeydown=e=>{
 }
 window.onkeyup=e=>{if(e.key==='Shift')sprint=false;keys.delete(e.key.toLowerCase())};window.onblur=resetInput
 scene.onpointerdown=e=>{
-  if(shot||pointers.size>=2||e.button!==0||pending!=null)return
+  if(intro.active||shot||pointers.size>=2||e.button!==0||pending!=null)return
   hideTips();clearHover();scene.setPointerCapture(e.pointerId)
   const target=e.target.closest('button')
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,target})
@@ -305,7 +329,7 @@ scene.onpointerdown=e=>{
 scene.onpointermove=e=>{
   const drag=pointers.get(e.pointerId)
   if(!drag){
-    if(shot||e.pointerType==='touch'||e.buttons||pointers.size||dlg.open||keys.size||pending!=null)return
+    if(intro.active||hud.hidden||shot||e.pointerType==='touch'||e.buttons||pointers.size||dlg.open||keys.size||pending!=null)return
     const target=e.target.closest('button')
     if(target?.classList.contains('seat')||target===marker&&pin?.secret){clearHover();return}
     hoverSample=[e.clientX,e.clientY,actions.find(a=>a.button===target)]
@@ -327,6 +351,7 @@ scene.onpointermove=e=>{
 scene.onpointerup=e=>{
   const p=pointers.get(e.pointerId);pointers.delete(e.pointerId)
   if(!p||p.dragged||Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>5)return
+  if(hud.hidden){hud.reveal();return}
   if(p.target){p.target.click();return}
   const item=library.inspect(e.clientX,e.clientY)
   if(item)library.compare(room,item,true)
@@ -335,7 +360,7 @@ scene.onpointerup=e=>{
 }
 scene.onpointerleave=()=>{cancelAnimationFrame(hoverFrame);hoverFrame=null;library.delayHide()}
 scene.onlostpointercapture=e=>pointers.delete(e.pointerId)
-scene.onwheel=e=>{e.preventDefault();if(!shot)adjustZoom(-e.deltaY*.0014)}
+scene.onwheel=e=>{e.preventDefault();if(!shot&&!intro.active)adjustZoom(-e.deltaY*.0014)}
 stick.onpointerdown=e=>{if(joy!=null||pending!=null)return;walk.interrupt();pin=null;clearHover();joy=e.pointerId;stick.setPointerCapture(joy);stick.onpointermove(e)}
 stick.onpointermove=e=>{
   if(joy!==e.pointerId)return
@@ -355,11 +380,12 @@ function draw(){
     camera.fov=clamp(61/Math.pow(camera.aspect/1.7,.31),50,91);camera.zoom=zoom
   }
   camera.updateProjectionMatrix();display.draw();dirty=false
-  if(!shot){spots();map($('#minimap canvas'))}
+  if(!shot&&!intro.active&&!hud.hidden){spots();map($('#minimap canvas'))}
 }
 let last=performance.now()
 function loop(t){
   const dt=Math.min(.064,(t-last)*.001);last=t
+  if(intro.active)intro.tick(dt)
   if(keys.size||joy!=null||walk.active)viewHeight=1.57
   const goal=keys.has('c')?1.064:viewHeight
   if(eyeHeight!==goal){
@@ -379,4 +405,5 @@ function loop(t){
   if(dirty)draw()
   requestAnimationFrame(loop)
 }
+if(firstVisit())intro.start()
 draw();requestAnimationFrame(loop);$('#loading').style.opacity=0
